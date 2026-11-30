@@ -351,7 +351,20 @@ mod tests {
         h.run();
         h.get_by_label("Search:").type_text(label);
         h.run();
-        format!("{label}: {}", crate::keys::shortcut_display(&h.state().keymap, &CommandRef::new(id)).unwrap())
+        let shortcut = crate::keys::shortcut_display(&h.state().keymap, &CommandRef::new(id)).unwrap();
+        // Match the keycap labels supplied by DcText to the shared dialog. The shortcut display
+        // helper returns raw macOS glyphs, while the dialog replaces keys absent from UI fonts.
+        let shortcut = shortcut
+            .replace('⏎', "Return")
+            .replace('⇥', "Tab")
+            .replace('⌫', "Backspace")
+            .replace('⌦', "Delete")
+            .replace('⎋', "Esc")
+            .replace('↑', "Up")
+            .replace('↓', "Down")
+            .replace('←', "Left")
+            .replace('→', "Right");
+        format!("{label}: {shortcut}")
     }
 
     /// A command's shortcut with no changes.
