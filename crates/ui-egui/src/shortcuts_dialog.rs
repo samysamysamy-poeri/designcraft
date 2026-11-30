@@ -498,8 +498,8 @@ mod tests {
     #[test]
     fn mac_return_key_uses_a_font_safe_text_label() {
         let text = DcText { lang: "" };
-        assert_eq!(text.key(Key::Enter, Platform::Mac).as_deref(), Some("Return"));
-        assert_eq!(text.key(Key::Enter, Platform::Windows), None);
+        assert_eq!(text.key(craft_keymap::Key::Enter, Platform::Mac).as_deref(), Some("Return"));
+        assert_eq!(text.key(craft_keymap::Key::Enter, Platform::Windows), None);
     }
 
     #[test]
