@@ -167,7 +167,7 @@ fn add_form_fields(bytes: &mut Vec<u8>, warnings: &mut Vec<String>, doc: &Docume
     }
     match opts.standard {
         Standard::PdfX4 => warnings.push("PDF/X-4: form fields and media were left out".into()),
-        Standard::PdfX1a => warnings.push("PDF/X-1a: form fields and media were left out".into()),
+        Standard::PdfX1a | Standard::PdfX1a2001 => warnings.push("PDF/X-1a: form fields and media were left out".into()),
         Standard::PdfA2b => warnings.push("PDF/A-2b: form fields and media were left out".into()),
         _ => match crate::forms::add_fields(&*bytes, &fields, &media) {
             Some(b) => *bytes = b,
@@ -181,7 +181,7 @@ fn export_pdf_with_report_inner(doc: &Document, cache: &Cache, opts: &PdfOptions
     let (version, archival) = match opts.standard {
         Standard::None => (PdfVersion::Pdf17, None),
         // PDF/X-1a starts as the PDF/X-4 print file, then is flattened.
-        Standard::PdfX4 | Standard::PdfX1a => (PdfVersion::Pdf16, None),
+        Standard::PdfX4 | Standard::PdfX1a | Standard::PdfX1a2001 => (PdfVersion::Pdf16, None),
         Standard::PdfA2b => (PdfVersion::Pdf17, Some(Archival::A2_B)),
     };
     let configuration = write::configuration(version, archival)?;
@@ -302,8 +302,10 @@ fn export_pdf_with_report_inner(doc: &Document, cache: &Cache, opts: &PdfOptions
             warnings.push(format!("PDF/X-4: {issue}"));
         }
     }
-    if opts.standard == Standard::PdfX1a {
-        bytes = crate::pdfx1a::flatten_x1a(&bytes, opts.flatten_dpi, &page_graphics(doc, &sheets), &mut warnings)?;
+    match opts.standard {
+        Standard::PdfX1a => bytes = crate::pdfx1a::flatten_x1a(&bytes, opts.flatten_dpi, &page_graphics(doc, &sheets), &mut warnings)?,
+        Standard::PdfX1a2001 => bytes = crate::pdfx1a::flatten_x1a2001(&bytes, opts.flatten_dpi, &page_graphics(doc, &sheets), &mut warnings)?,
+        _ => {}
     }
     warnings.dedup();
     Ok(ExportReport { bytes, pages: sheets.len(), warnings })
