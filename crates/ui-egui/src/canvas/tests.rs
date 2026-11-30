@@ -1157,12 +1157,20 @@ fn the_paste_in_place_shortcut_pastes_in_place_and_plain_paste_offsets() {
         assert_ne!(pasted.0, id);
         st.doc.item(pasted).unwrap().bounds()
     };
-    let linux = egui::Modifiers { alt: true, ctrl: true, shift: true, mac_cmd: false, command: true };
-    assert_eq!(paste(&mut h, linux), original, "Paste in Place");
+    // Cmd+Alt+Shift+V on macOS; Ctrl+Alt+Shift+V elsewhere. On macOS,
+    // egui reports Ctrl separately from Cmd, so don't set both for this chord.
+    let paste_in_place = egui::Modifiers {
+        alt: true,
+        ctrl: !cfg!(target_os = "macos"),
+        shift: true,
+        mac_cmd: cfg!(target_os = "macos"),
+        command: true,
+    };
+    assert_eq!(paste(&mut h, paste_in_place), original, "Paste in Place");
     let moved = paste(&mut h, egui::Modifiers::COMMAND);
     assert!((moved.x0 - original.x0 - 12.0).abs() < 1e-9 && (moved.y0 - original.y0 - 12.0).abs() < 1e-9, "{moved:?}");
     // The modifiers went down in an earlier frame than the paste.
-    h.event_modifiers(egui::Event::Paste(clip.clone()), linux);
+    h.event_modifiers(egui::Event::Paste(clip.clone()), paste_in_place);
     h.run_steps(2);
     let st = h.state().session.doc().unwrap();
     let pasted = *st.selection.items.first().expect("the copy is selected");
