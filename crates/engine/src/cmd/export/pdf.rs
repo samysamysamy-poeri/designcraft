@@ -57,7 +57,7 @@ pub(crate) fn options(p: &Value, page_count: usize) -> Result<PdfOptions> {
         _ => Marks::NONE,
     };
     let standard = match str_param(p, "standard") {
-        Some(s) => Standard::parse(s).ok_or_else(|| bad(ID, format!("unknown standard `{s}` (none, x4, x1a, a2b)")))?,
+        Some(s) => Standard::parse(s).ok_or_else(|| bad(ID, format!("unknown standard `{s}` (none, x4, x1a, x1a2001, a2b)")))?,
         None => Standard::None,
     };
     let created = match p.get("created") {
@@ -139,8 +139,10 @@ pub(crate) fn print_pdf(
     opts: &PdfOptions,
     ppi: Option<f64>,
 ) -> Result<designcraft_pdf::ExportReport> {
-    // PDF/X-1a: craft-prepress flattens the PDF in its inks; `ppi` sets its resolution.
-    let x1a = opts.standard == Standard::PdfX1a;
+    // Both PDF/X-1a editions are flattened by craft-prepress in their inks; `ppi` sets
+    // the resolution. Keep them out of the general document rasterizer so shadows can be
+    // supplied as ink-aware masks instead of flattened into RGB images.
+    let x1a = matches!(opts.standard, Standard::PdfX1a | Standard::PdfX1a2001);
     let mut opts = opts.clone();
     if x1a {
         opts.flatten_dpi = ppi.unwrap_or(300.0) as f32;
@@ -744,5 +746,27 @@ mod overset_tests {
         let (x1a, _) = export(&mut s, json!({"standard": "x1a"}));
         let x1a_text = String::from_utf8_lossy(&x1a);
         assert!(!x1a_text.contains("/DefaultCMYK"), "PDF/X-1a must not carry ICCBased DefaultCMYK");
+    }
+
+    /// PDF/X-1a:2001 must use the same ink-aware flattening path as the 2003 edition. In
+    /// particular, a simple drop shadow is carried as a mask for the X-1a flattener, not first
+    /// rasterized as an RGB image by the general transparency flattener.
+    #[test]
+    fn pdfx1a_2001_uses_ink_aware_shadow_flattening() {
+        let mut s = Session::new();
+        s.execute("file.new", &json!({"intent": "print"})).unwrap();
+        let id = s.execute("frame.create", &json!({"rect": [72, 72, 220, 220]})).unwrap()["id"].as_u64().unwrap();
+        s.execute("object.fill", &json!({"ids": [id], "swatch": "C=100 M=35 Y=0 K=0"})).unwrap();
+        s.execute("object.dropShadow", &json!({"ids": [id], "on": true, "distance": 12, "size": 10, "opacity": 0.6})).unwrap();
+
+        let result = s.execute("file.exportPdf", &json!({"standard": "x1a2001", "flatten": "high"})).unwrap();
+        let bytes = crate::cmd::base64_decode(result["base64"].as_str().unwrap());
+        assert!(bytes.starts_with(b"%PDF-1.3"), "PDF/X-1a:2001 must be PDF 1.3");
+        assert_eq!(designcraft_pdf::check_pdfx1a2001(&bytes), Vec::<String>::new(), "PDF/X-1a:2001 conformance");
+        let warnings = result["warnings"].as_array().unwrap();
+        assert!(
+            warnings.iter().all(|w| !w.as_str().unwrap_or_default().contains("soft effects")),
+            "a simple drop shadow should be passed to the ink-aware shadow-mask flattener, not rasterized as an RGB image: {warnings:?}"
+        );
     }
 }
