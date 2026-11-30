@@ -255,7 +255,7 @@ fn report(r: Result<(), String>) -> ExitCode {
 }
 
 fn validate_pdf(args: &[String]) -> Result<(), String> {
-    const USAGE: &str = "usage: designcraft-cli validate-pdf FILE.pdf [--standard x4|x1a]";
+    const USAGE: &str = "usage: designcraft-cli validate-pdf FILE.pdf [--standard x4|x1a|x1a2001]";
     let mut path = None;
     let mut standard = None;
     let mut it = args.iter();
