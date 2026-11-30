@@ -61,7 +61,7 @@ fn list(app: &mut DesignApp, ui: &mut egui::Ui, para: bool) {
             ui,
             egui::RichText::new(crate::i18n::tr(
                 &app.ui.language,
-                if cfg!(target_os = "macos") { "⌥-click clears overrides" } else { "Alt-click clears overrides" },
+                if cfg!(target_os = "macos") { "Option-click clears overrides" } else { "Alt-click clears overrides" },
             ))
             .size(10.5)
             .color(t.text_disabled),
