@@ -112,7 +112,7 @@ craft-cms = { version = "0.1.0", git = "https://github.com/samysamysamy-poeri/cr
 # Shared frontend components; keep this dependency above the engine boundary.
 craft-ui = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37", features = ["serde"] }
 # The application bar as the window's title bar (craft-libs).
-craft-window = { version = "0.1.0", git = "https://github.com/samysamysamy-poeri/craft-libs", rev = "0d53b04fb34f63e041031d854eb2bfdcbf7caa12", features = ["egui"] }
+craft-window = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37", features = ["egui"] }
 egui = "0.37"
 # Resizable table columns (About ▸ Contributors / Models); no image loaders.
 egui_extras = { version = "0.37", default-features = false }
