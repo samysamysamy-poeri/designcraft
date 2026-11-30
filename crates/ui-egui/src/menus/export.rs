@@ -209,3 +209,60 @@ pub(crate) fn export_pdf(app: &mut DesignApp, p: &Value) -> Result<Value, String
         None => Err("no writer".into()),
     }
 }
+
+
+#[cfg(test)]
+mod pdf_export_integration_tests {
+    use std::path::Path;
+
+    use serde_json::json;
+
+    use crate::{DesignApp, Services};
+
+    /// Exercise the same Export PDF dialog, native Save-dialog continuation and atomic writer
+    /// that the desktop app uses. Both standards share this UI path; this catches failures that
+    /// engine-only PDF byte tests cannot see.
+    #[test]
+    fn pdf_export_options_and_save_dialog_write_both_archival_and_pdfx_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let services = Services {
+            write: Some(Box::new(|path: &str, bytes: &[u8]| {
+                designcraft_engine::atomic::write_atomic(Path::new(path), bytes).map_err(|e| e.to_string())
+            })),
+            ..Default::default()
+        };
+        let mut app = DesignApp::new(designcraft_engine::Session::new(), services);
+        app.run("file.new", json!({"title": "Export integration"})).unwrap();
+        app.run("frame.create", json!({"rect": [72, 72, 300, 240], "content": "text", "text": "PDF export integration"})).unwrap();
+
+        for (preset, standard, flatten, filename, header) in [
+            ("PDF/A-2b", "a2b", false, "archival.pdf", &b"%PDF-1.7"[..]),
+            ("PDF/X-1a:2001", "x1a2001", true, "pdfx-2001.pdf", &b"%PDF-1.3"[..]),
+        ] {
+            let path = dir.path().join(filename);
+            app.answer_dialogs(crate::app::file_dialogs::testing::answer_with(Some(path.to_string_lossy().into_owned())));
+
+            // Open and fill the actual options dialog, as the Export PDF menu command does.
+            app.run("app.exportPdf", json!({})).unwrap();
+            let dialog = app.ui.dialog.as_mut().expect("Export PDF options dialog");
+            assert_eq!(dialog.id, "pdfExport");
+            dialog.fields.insert("preset".into(), json!(preset));
+            dialog.fields.insert("standard".into(), json!(standard));
+            dialog.fields.insert("flatten".into(), json!(if flatten { "high" } else { "" }));
+            dialog.fields.insert("tagged".into(), json!(true));
+
+            crate::dialogs::confirm(&mut app).unwrap();
+            app.settle_dialogs();
+
+            let bytes = std::fs::read(&path).unwrap_or_else(|error| {
+                panic!(
+                    "{standard} export did not write {}: {error}; app status: {}",
+                    path.display(),
+                    app.ui.status
+                )
+            });
+            assert!(bytes.starts_with(header), "{standard} has the wrong PDF header: {:?}", &bytes[..bytes.len().min(12)]);
+            assert!(bytes.len() > 100, "{standard} output is unexpectedly small: {} bytes", bytes.len());
+        }
+    }
+}
