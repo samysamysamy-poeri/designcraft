@@ -271,6 +271,7 @@ fn validate_pdf(args: &[String]) -> Result<(), String> {
     let standard = match standard.map(designcraft_pdf::Standard::parse) {
         Some(Some(s)) => s,
         Some(None) => return Err(USAGE.into()),
+        None if designcraft_pdf::pdfx_version(&bytes).is_some_and(|v| v == "PDF/X-1:2001") => designcraft_pdf::Standard::PdfX1a2001,
         None if designcraft_pdf::pdfx_version(&bytes).is_some_and(|v| v.starts_with("PDF/X-1:")) => designcraft_pdf::Standard::PdfX1a,
         None => designcraft_pdf::Standard::PdfX4,
     };
