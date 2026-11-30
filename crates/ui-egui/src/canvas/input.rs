@@ -426,16 +426,23 @@ pub(super) fn handle_input(app: &mut DesignApp, ui: &mut egui::Ui, resp: &egui::
     // shortcut table has already run the command. A chord's modifiers may be released in the same
     // frame, hence the modifiers held at each event.
     #[cfg(not(target_arch = "wasm32"))]
-    let mut held =
-        ui.data(|d| d.get_temp::<(egui::Modifiers, egui::Modifiers)>(modifiers_id())).map_or_else(|| ui.input(|i| i.modifiers), |(start, _)| start);
+    let mut held = ui.input(|i| i.modifiers);
     for e in evs {
         restart_caret_blink(ui.ctx(), &e);
         #[cfg(not(target_arch = "wasm32"))]
         let chord = {
+            // The modifier state associated with an event is the state *before* that event.
+            // egui may put the paste and modifier release in the same frame; use the state
+            // at Paste, then apply subsequent ModifiersChanged events.
+            let chord = if matches!(e, egui::Event::Paste(_)) {
+                crate::menus::paste_chord_command(app, held)
+            } else {
+                None
+            };
             if let egui::Event::ModifiersChanged(m) = &e {
                 held = *m;
             }
-            if matches!(e, egui::Event::Paste(_)) { crate::menus::paste_chord_command(app, held) } else { None }
+            chord
         };
         let composing = composing_at_start || app.session.tool_composing();
         match e {
