@@ -13,7 +13,7 @@
 use std::borrow::Cow;
 
 use craft_keymap::ui::{DialogState, Format, Options, Outcome, ShortcutsDialog, Text};
-use craft_keymap::{Bindable, Overrides};
+use craft_keymap::{Bindable, Key, Overrides, Platform};
 use serde_json::{Value, json};
 
 use crate::DesignApp;
@@ -82,6 +82,12 @@ impl Text for DcText<'_> {
 
     fn segment<'a>(&'a self, s: &'a str) -> Cow<'a, str> {
         tr(self.lang, s).into()
+    }
+
+    fn key(&self, key: Key, platform: Platform) -> Option<String> {
+        // The Return symbol (U+23CE) is missing from several macOS UI font stacks.
+        // Use a text keycap label in this dialog instead of panicking while drawing a chord.
+        (platform.is_mac() && key == Key::Enter).then(|| "Return".to_string())
     }
 
     fn rtl(&self) -> bool {
@@ -487,6 +493,13 @@ mod tests {
         assert_eq!(shortcut_of(&app, "app.palette"), default_of("app.palette"));
         assert!(app.run("window.shortcutSets", json!({"select": "Nope"})).is_err());
         assert!(serde_json::to_value(&app.ui).unwrap()["shortcuts"].as_object().is_some_and(|m| m.is_empty()));
+    }
+
+    #[test]
+    fn mac_return_key_uses_a_font_safe_text_label() {
+        let text = DcText { lang: "" };
+        assert_eq!(text.key(Key::Enter, Platform::Mac).as_deref(), Some("Return"));
+        assert_eq!(text.key(Key::Enter, Platform::Windows), None);
     }
 
     #[test]
