@@ -28,9 +28,9 @@
 //!   right characters), so text is selectable and searchable.
 //! - **Marks:** crop marks, bleed marks and a page-information line, drawn in `[Registration]`.
 //! - **Standards:** PDF/A-2b through krilla's validator and PDF/X-4 output intent/identification
-//!   with built-in conformance checks. PDF/X-1a:2003 is the PDF/X-4 print file flattened by
+//!   with built-in conformance checks. PDF/X-1a:2001 and 2003 are the PDF/X-4 print file flattened by
 //!   craft-prepress (no transparency, only DeviceCMYK, DeviceGray, Separation and DeviceN) and
-//!   written by krilla as PDF 1.4 with the PDF/X-1a identification. `designcraft-cli validate-pdf` exposes those checks for CI.
+//!   written as PDF 1.3 or 1.4 with the edition-specific PDF/X-1a identification. `designcraft-cli validate-pdf` exposes those checks for CI.
 //!
 //! Not yet: tagged PDF, bookmarks, hyperlinks, layers as optional content.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
@@ -68,12 +68,14 @@ pub enum Standard {
     PdfX4,
     /// PDF/X-1a:2003 (PDF 1.4, CMYK and spot only, no transparency): the PDF/X-4 file flattened.
     PdfX1a,
+    /// PDF/X-1a:2001 (PDF 1.3, CMYK and spot only, no transparency): the PDF/X-4 file flattened.
+    PdfX1a2001,
     /// PDF/A-2b (archival; validated by krilla).
     PdfA2b,
 }
 
 impl Standard {
-    /// `none`, `x4` / `pdfx4` / `PDF/X-4`, `x1a` / `pdfx1a` / `PDF/X-1a:2003`, `a2b` / `pdfa2b` /
+    /// `none`, `x4` / `pdfx4` / `PDF/X-4`, `x1a` / `pdfx1a` / `PDF/X-1a:2003`, `x1a2001` / `pdfx1a2001` / `PDF/X-1a:2001`, `a2b` / `pdfa2b` /
     /// `PDF/A-2b`.
     pub fn parse(s: &str) -> Option<Self> {
         let k: String = s.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase();
@@ -81,6 +83,7 @@ impl Standard {
             "" | "none" => Some(Self::None),
             "x4" | "pdfx4" | "pdfx42008" | "pdfx42010" => Some(Self::PdfX4),
             "x1a" | "pdfx1a" | "pdfx1a2003" => Some(Self::PdfX1a),
+            "x1a2001" | "pdfx1a2001" => Some(Self::PdfX1a2001),
             "a2b" | "pdfa2b" => Some(Self::PdfA2b),
             _ => None,
         }
@@ -88,7 +91,7 @@ impl Standard {
 
     /// PDF/X: a CMYK output intent, trim boxes, no interpolation.
     pub fn is_pdfx(self) -> bool {
-        matches!(self, Self::PdfX4 | Self::PdfX1a)
+        matches!(self, Self::PdfX4 | Self::PdfX1a | Self::PdfX1a2001)
     }
 }
 
