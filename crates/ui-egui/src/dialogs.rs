@@ -961,7 +961,7 @@ fn print_dialog(app: &crate::DesignApp, ui: &mut egui::Ui, d: &mut Dialog) {
 /// The presets offered by the Export PDF dialog, in display order. The stored value is the
 /// English name; the caption is translated.
 const PDF_EXPORT_PRESETS: &[&str] =
-    &["Desktop Printing", "Commercial Printing", "Screen and Email", "PDF/X-1a:2003", "PDF/X-4", "PDF/A-2b", "Custom"];
+    &["Desktop Printing", "Commercial Printing", "Screen and Email", "PDF/X-1a:2001", "PDF/X-1a:2003", "PDF/X-4", "PDF/A-2b", "Custom"];
 
 /// The `file.exportPdf` options the Export PDF dialog's fields stand for (pages and title aside).
 fn pdf_export_params(d: &Dialog) -> Value {
@@ -997,12 +997,13 @@ pub(crate) fn pdf_preset_params(preset: &str) -> Value {
 }
 
 /// Apply a preset's dependent fields. Every preset keeps live transparency (`flatten = ""`)
-/// except `"PDF/X-1a:2003"` (High Resolution); `"Custom"` (and any unknown value) changes nothing.
+/// except PDF/X-1a editions (High Resolution); `"Custom"` (and any unknown value) changes nothing.
 fn apply_pdf_preset(d: &mut Dialog, preset: &str) {
     let (standard, compress, crop, bleed, page_info, flatten) = match preset {
         "Desktop Printing" => ("none", false, false, false, false, ""),
         "Commercial Printing" => ("none", true, true, true, false, ""),
         "Screen and Email" => ("none", true, false, false, false, ""),
+        "PDF/X-1a:2001" => ("x1a2001", false, true, true, false, "high"),
         "PDF/X-1a:2003" => ("x1a", false, true, true, false, "high"),
         "PDF/X-4" => ("x4", false, true, true, false, ""),
         "PDF/A-2b" => ("a2b", false, false, false, false, ""),
@@ -1088,7 +1089,7 @@ fn pdf_export(app: &crate::DesignApp, ui: &mut egui::Ui, d: &mut Dialog) {
     head(ui, "Advanced");
     ui.horizontal(|ui| {
         crate::rtl::label(ui, crate::i18n::tr(lang, "Standard:"));
-        translated_combo(lang, ui, d, "standard", &[("none", "None"), ("x1a", "PDF/X-1a:2003"), ("x4", "PDF/X-4"), ("a2b", "PDF/A-2b")]);
+        translated_combo(lang, ui, d, "standard", &[("none", "None"), ("x1a2001", "PDF/X-1a:2001"), ("x1a", "PDF/X-1a:2003"), ("x4", "PDF/X-4"), ("a2b", "PDF/A-2b")]);
     });
     // Spreads with transparency are rasterized at the preset's resolution; in PDF/X-1a it is the
     // resolution craft-prepress rasterizes complex transparent regions at.
