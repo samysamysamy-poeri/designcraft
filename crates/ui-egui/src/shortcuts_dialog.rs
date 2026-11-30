@@ -85,9 +85,24 @@ impl Text for DcText<'_> {
     }
 
     fn key(&self, key: Key, platform: Platform) -> Option<String> {
-        // The Return symbol (U+23CE) is missing from several macOS UI font stacks.
-        // Use a text keycap label in this dialog instead of panicking while drawing a chord.
-        (platform.is_mac() && key == Key::Enter).then(|| "Return".to_string())
+        if !platform.is_mac() {
+            return None;
+        }
+        // The macOS keycap glyphs are not all present in the UI font stack (Return and Tab
+        // are known failures). Use readable text labels for these special keys in this dialog.
+        let label = match key {
+            Key::Enter => "Return",
+            Key::Tab => "Tab",
+            Key::Backspace => "Backspace",
+            Key::Delete => "Delete",
+            Key::Escape => "Esc",
+            Key::Up => "Up",
+            Key::Down => "Down",
+            Key::Left => "Left",
+            Key::Right => "Right",
+            _ => return None,
+        };
+        Some(label.to_string())
     }
 
     fn rtl(&self) -> bool {
@@ -496,10 +511,22 @@ mod tests {
     }
 
     #[test]
-    fn mac_return_key_uses_a_font_safe_text_label() {
+    fn mac_special_keys_use_font_safe_text_labels() {
         let text = DcText { lang: "" };
-        assert_eq!(text.key(craft_keymap::Key::Enter, Platform::Mac).as_deref(), Some("Return"));
-        assert_eq!(text.key(craft_keymap::Key::Enter, Platform::Windows), None);
+        for (key, expected) in [
+            (craft_keymap::Key::Enter, "Return"),
+            (craft_keymap::Key::Tab, "Tab"),
+            (craft_keymap::Key::Backspace, "Backspace"),
+            (craft_keymap::Key::Delete, "Delete"),
+            (craft_keymap::Key::Escape, "Esc"),
+            (craft_keymap::Key::Up, "Up"),
+            (craft_keymap::Key::Down, "Down"),
+            (craft_keymap::Key::Left, "Left"),
+            (craft_keymap::Key::Right, "Right"),
+        ] {
+            assert_eq!(text.key(key, Platform::Mac).as_deref(), Some(expected));
+            assert_eq!(text.key(key, Platform::Windows), None);
+        }
     }
 
     #[test]
