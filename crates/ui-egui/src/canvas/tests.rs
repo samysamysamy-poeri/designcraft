@@ -1157,8 +1157,8 @@ fn the_paste_in_place_shortcut_pastes_in_place_and_plain_paste_offsets() {
         assert_ne!(pasted.0, id);
         st.doc.item(pasted).unwrap().bounds()
     };
-    // Cmd+Alt+Shift+V on macOS; Ctrl+Alt+Shift+V elsewhere. On macOS,
-    // egui reports Ctrl separately from Cmd, so don't set both for this chord.
+    // A paste event with the modifier chord already held: the handler reads the
+    // frame's starting modifier state before processing the paste event.
     let paste_in_place = egui::Modifiers {
         alt: true,
         ctrl: !cfg!(target_os = "macos"),
