@@ -18,6 +18,7 @@ impl Exporter<'_> {
             return None;
         };
         let max = match self.version {
+            PdfVersion::Pdf13 => V::Pdf13,
             PdfVersion::Pdf14 => V::Pdf14,
             PdfVersion::Pdf15 => V::Pdf15,
             PdfVersion::Pdf16 => V::Pdf16,
