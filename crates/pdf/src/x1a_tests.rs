@@ -337,3 +337,18 @@ fn x1a_2001_standard_parses_separately() {
     assert_eq!(Standard::parse("PDF/X-1a:2003"), Some(Standard::PdfX1a));
     assert_eq!(Standard::parse("x1a"), Some(Standard::PdfX1a));
 }
+
+/// The complete export pipeline writes a PDF 1.3 file with the 2001 identification.
+#[test]
+fn x1a_2001_export_writes_pdf_13_and_validates() {
+    let doc = Document::new(&NewDocument::default());
+    let report = export_pdf_with_report(
+        &doc,
+        &Cache::new(),
+        &PdfOptions { standard: Standard::PdfX1a2001, ..PdfOptions::default() },
+    )
+    .unwrap();
+    assert!(report.bytes.starts_with(b"%PDF-1.3"));
+    assert!(String::from_utf8_lossy(&report.bytes).contains("PDF/X-1a:2001"));
+    assert_eq!(crate::check_pdfx1a2001(&report.bytes), Vec::<String>::new());
+}
