@@ -37,7 +37,7 @@ craft-file-formats = { git = "https://github.com/samysamysamy-poeri/craft-libs",
 craft-opc = { git = "https://github.com/samysamysamy-poeri/craft-libs", rev = "0d53b04fb34f63e041031d854eb2bfdcbf7caa12", version = "=0.1.0" }
 craft-pptx = { git = "https://github.com/samysamysamy-poeri/craft-libs", rev = "0d53b04fb34f63e041031d854eb2bfdcbf7caa12", version = "=0.1.0" }
 # Shared keyboard bindings: chords, overrides, conflicts, egui dispatch, the Keyboard Shortcuts dialog.
-craft-keymap = { git = "https://github.com/samysamysamy-poeri/craft-libs", rev = "0d53b04fb34f63e041031d854eb2bfdcbf7caa12", version = "=0.1.0", features = ["egui", "ui"] }
+craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "33be35625e252cc4f06aa375b3b428521faea37", version = "=0.1.0", features = ["egui", "ui"] }
 # Separations, ink coverage and the ink manager; same revision as craft-pdf and the krilla patch.
 craft-prepress = { git = "https://github.com/samysamysamy-poeri/craft-libs", rev = "0d53b04fb34f63e041031d854eb2bfdcbf7caa12", version = "=0.1.0", features = ["flatten"] }
 # craft-update: app-specific pretend versions apply to startup and manual checks.
