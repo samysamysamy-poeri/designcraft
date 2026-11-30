@@ -328,3 +328,12 @@ fn x1a_checks_ignore_whitespace_between_tokens() {
     objects[6] = b"<< /Type /OutputIntent /S /GTS_PDFX /OutputConditionIdentifier (Custom) /DestOutputProfile 4 0 R >>".to_vec();
     assert_eq!(check_pdfx1a(&assemble(&objects)), Vec::<String>::new());
 }
+
+/// Both PDF/X-1a editions are accepted explicitly, without changing the legacy alias.
+#[test]
+fn x1a_2001_standard_parses_separately() {
+    assert_eq!(Standard::parse("PDF/X-1a:2001"), Some(Standard::PdfX1a2001));
+    assert_eq!(Standard::parse("pdfx1a2001"), Some(Standard::PdfX1a2001));
+    assert_eq!(Standard::parse("PDF/X-1a:2003"), Some(Standard::PdfX1a));
+    assert_eq!(Standard::parse("x1a"), Some(Standard::PdfX1a));
+}
