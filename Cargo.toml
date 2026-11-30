@@ -41,7 +41,7 @@ craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "33be356
 # Separations, ink coverage and the ink manager; same revision as craft-pdf and the krilla patch.
 craft-prepress = { git = "https://github.com/samysamysamy-poeri/craft-libs", rev = "0d53b04fb34f63e041031d854eb2bfdcbf7caa12", version = "=0.1.0", features = ["flatten"] }
 # craft-update: app-specific pretend versions apply to startup and manual checks.
-craft-update = { git = "https://github.com/samysamysamy-poeri/craft-libs", version = "=0.1.0", rev = "0d53b04fb34f63e041031d854eb2bfdcbf7caa12", features = ["egui"] }
+craft-update = { git = "https://github.com/storytold/craft-libs", version = "=0.1.0", rev = "33be35625e252cc4f06aa375b3b428521faea37", features = ["egui"] }
 # internal
 designcraft-geom = { path = "crates/geom" }
 designcraft-color = { path = "crates/color" }
