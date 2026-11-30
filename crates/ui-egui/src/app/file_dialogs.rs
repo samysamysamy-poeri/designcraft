@@ -281,6 +281,12 @@ impl DesignApp {
                 self.asked.remove(i);
             }
             let doc = key.doc;
+            // Save dialogs answer with Saved; Open and Folder dialogs answer with Paths.
+            // Normalize here so the shared save-path and extension handling below runs.
+            let answer = match answer {
+                Answer::Saved { path, .. } => Answer::Paths(vec![path]),
+                answer => answer,
+            };
             match (step, answer) {
                 (_, Answer::Unavailable(why)) => self.status_error(DIALOG_UNAVAILABLE, why),
                 (Step::Open(then), Answer::Paths(paths)) => {
@@ -505,7 +511,7 @@ fn save_dialog_start(suggested: &str) -> (Option<std::path::PathBuf>, String) {
 
 #[cfg(test)]
 pub(crate) mod testing {
-    use craft_dialogs::{Answer, MessageResult, Request};
+    use craft_dialogs::{Answer, Kind, MessageResult, Request};
 
     use super::DesignApp;
 
@@ -528,6 +534,9 @@ pub(crate) mod testing {
     pub(crate) fn answer_with(path: Option<String>) -> impl FnMut(&Request) -> Answer + 'static {
         move |request| match (request, &path) {
             (Request::Message(_), _) => Answer::Message(MessageResult::Yes),
+            (Request::File(dialog), Some(path)) if dialog.kind == Kind::Save => {
+                Answer::Saved { path: path.into(), filter: None }
+            }
             (Request::File(_), Some(path)) => Answer::Paths(vec![path.into()]),
             (Request::File(_), None) => Answer::Cancelled,
         }
